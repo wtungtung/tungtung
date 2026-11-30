@@ -1,7 +1,3 @@
--- ============================================================================
--- Mew 29HaNoi — Sky Blue Edition
--- ============================================================================
-
 -- 1. Cấu hình khởi chạy
 -- Ghi thời điểm khởi động trước khi tải các module.
 local scriptStartedAt = os.clock()
@@ -11,7 +7,6 @@ local environment = type(getgenv) == "function" and getgenv() or _G
 local launchConfig = environment.RobloxHubConfig
 environment.RobloxHubConfig = nil
 if type(launchConfig) ~= "table" then launchConfig = nil end
-
 -- Flag Pumpkin Tycoon đã nghỉ: bỏ qua riêng cấu hình cũ, không gán sang event mới.
 local retiredEventControls = {
     EventAutoOpenMap = true,
@@ -56,21 +51,25 @@ local startupActions = {}
 
 -- Anti-AFK / Gửi phím Space mỗi phút.
 do
+    -- Dừng vòng nhảy từ bản cũ.
     if environment.RobloxHubAntiAfkJob then
         pcall(task.cancel, environment.RobloxHubAntiAfkJob)
         environment.RobloxHubAntiAfkJob = nil
     end
 
+    -- Gỡ kết nối anti-AFK của lần chạy trước.
     if environment.RobloxHubAntiAfkConnection then
         environment.RobloxHubAntiAfkConnection:Disconnect()
         environment.RobloxHubAntiAfkConnection = nil
     end
 
+    -- Gỡ kết nối theo dõi idle của lần chạy trước.
     if environment.RobloxHubAntiAfkIdleConnection then
         environment.RobloxHubAntiAfkIdleConnection:Disconnect()
         environment.RobloxHubAntiAfkIdleConnection = nil
     end
 
+    -- Dừng đoạn exec thử nếu nó vẫn đang gửi phím.
     if type(environment.StopAfkTest) == "function" then
         environment.StopAfkTest()
         environment.StopAfkTest = nil
@@ -94,12 +93,14 @@ do
 
     if setSpace and (not launchConfig or launchConfig.antiAfk ~= false) then
         local player = game:GetService("Players").LocalPlayer
+        -- Báo số giây Roblox vẫn tính là idle.
         environment.RobloxHubAntiAfkIdleConnection = player.Idled:Connect(function(seconds)
-            warn(("[Mew 29HaNoi | Anti-AFK] Roblox ghi nhận idle %ds."):format(math.floor(seconds)))
+            warn(("[Anti-AFK] Roblox ghi nhận idle %ds."):format(math.floor(seconds)))
         end)
 
         local nextInputAt = os.clock() + 60
         local runService = game:GetService("RunService")
+        -- Bỏ qua lượt gửi khi input đang được dùng ở nơi khác.
         environment.RobloxHubAntiAfkConnection = runService.Heartbeat:Connect(function()
             local now = os.clock()
             if now < nextInputAt then return end
@@ -114,14 +115,15 @@ do
                 task.wait(0.08)
                 setSpace(false)
             end)
-            if not ok then warn("[Mew 29HaNoi | Anti-AFK] Gửi Space lỗi: " .. tostring(err)) end
+            if not ok then warn("[Anti-AFK] Gửi Space lỗi: " .. tostring(err)) end
         end)
     elseif not setSpace and (not launchConfig or launchConfig.antiAfk ~= false) then
-        warn("[Mew 29HaNoi | Anti-AFK] Executor không có API gửi phím dùng được.")
+        warn("[Anti-AFK] Executor không có API gửi phím dùng được.")
     end
 end
 
 -- 2. Tải các module tính năng
+-- Thêm một URL Raw vào danh sách cho mỗi file xử lý mới.
 local urls = {
     "https://raw.githubusercontent.com/duyvip342/dyu/refs/heads/main/farm.lua",
     "https://raw.githubusercontent.com/duyvip342/dyu/refs/heads/main/rank.lua",
@@ -134,8 +136,10 @@ local urls = {
     "https://raw.githubusercontent.com/duyvip342/dyu/main/setting.lua",
 }
 
+-- Gộp tính năng từ các module theo tên flag.
 local features = {}
 
+-- Tải lại module nếu CDN trả trang lỗi thay vì mã Lua.
 local function loadRemoteModule(url, filename)
     local lastError
     for attempt = 1, 3 do
@@ -182,12 +186,12 @@ for _, url in ipairs(urls) do
     end
 end
 
+-- Danh sách do launcher quản lý; không chạy worker khi thiết lập catalog.
 if features.EventStoreSettings then
     features.EventStoreSettings.configure(launchConfig and launchConfig.eventStore)
 elseif launchConfig and launchConfig.eventStore then
     error("Cần cập nhật event.lua để hỗ trợ cấu hình di chuyển eventStore")
 end
-
 if launchConfig and type(launchConfig.lists) == "table" then
     local lists = launchConfig.lists
     local resolve = loadRemoteModule("https://raw.githubusercontent.com/duyvip342/dyu/main/item_catalog.lua", "item_catalog.lua")()
@@ -205,251 +209,50 @@ if launchConfig and type(launchConfig.lists) == "table" then
     end
 end
 
--- ============================================================================
--- 3. Giao diện Mew 29HaNoi — Chủ đề Xanh Nhạt Da Trời (Light Sky Blue)
--- ============================================================================
-local SKY_PALETTE = {
-    CanvasTop      = Color3.fromRGB(238, 248, 255), -- #EEF8FF (Trắng xanh bầu trời)
-    CanvasBottom   = Color3.fromRGB(201, 232, 255), -- #C9E8FF (Xanh da trời nhạt)
-    CanvasBase     = Color3.fromRGB(222, 242, 255), -- #DEF2FF
-    SidebarBg      = Color3.fromRGB(230, 245, 255), -- #E6F5FF
-    CardBg         = Color3.fromRGB(246, 252, 255), -- #F6FCFF
-    CardHover      = Color3.fromRGB(224, 243, 255), -- #E0F3FF
-    InputBg        = Color3.fromRGB(210, 236, 255), -- #D2ECFF
-    StrokeSoft     = Color3.fromRGB(132, 204, 250), -- #84CCFA
-    StrokeStrong   = Color3.fromRGB(72, 178, 245),  -- #48B2F5
-    Accent         = Color3.fromRGB(41, 163, 242),  -- #29A3F2 (Xanh da trời nổi bật)
-    AccentLight    = Color3.fromRGB(92, 194, 255),  -- #5CC2FF
-    TextPrimary    = Color3.fromRGB(16, 46, 76),    -- #102E4C (Navy đậm dễ đọc)
-    TextSecondary  = Color3.fromRGB(64, 112, 152),  -- #407098
-    Placeholder    = Color3.fromRGB(108, 156, 194), -- #6C9CC2
-    White          = Color3.fromRGB(255, 255, 255),
-}
-
-local SKY_BLUE_THEME = {
-    -- Khóa màu chuẩn Rayfield & Rayfield Gen 2
-    TextColor                   = SKY_PALETTE.TextPrimary,
-    Background                  = SKY_PALETTE.CanvasBase,
-    Topbar                      = SKY_PALETTE.SidebarBg,
-    Shadow                      = Color3.fromRGB(155, 208, 242),
-
-    NotificationBackground      = SKY_PALETTE.CardBg,
-    NotificationActionsBackground = SKY_PALETTE.InputBg,
-
-    TabColor                    = SKY_PALETTE.Accent,
-    TabBackground               = SKY_PALETTE.InputBg,
-    TabStroke                   = SKY_PALETTE.StrokeSoft,
-    TabBackgroundSelected       = SKY_PALETTE.Accent,
-    TabTextColor                = SKY_PALETTE.TextPrimary,
-    SelectedTabTextColor        = SKY_PALETTE.White,
-
-    ElementBackground           = SKY_PALETTE.CardBg,
-    ElementBackgroundHover      = SKY_PALETTE.CardHover,
-    SecondaryElementBackground  = SKY_PALETTE.SidebarBg,
-    ElementStroke               = SKY_PALETTE.StrokeSoft,
-    SecondaryElementStroke      = Color3.fromRGB(164, 218, 252),
-
-    SliderBackground            = SKY_PALETTE.InputBg,
-    SliderProgress              = SKY_PALETTE.Accent,
-    SliderStroke                = SKY_PALETTE.StrokeStrong,
-
-    ToggleBackground            = SKY_PALETTE.InputBg,
-    ToggleEnabled               = SKY_PALETTE.Accent,
-    ToggleDisabled              = Color3.fromRGB(178, 214, 240),
-    ToggleEnabledStroke         = SKY_PALETTE.AccentLight,
-    ToggleDisabledStroke        = SKY_PALETTE.StrokeSoft,
-    ToggleEnabledOuterStroke    = SKY_PALETTE.StrokeStrong,
-    ToggleDisabledOuterStroke   = Color3.fromRGB(162, 208, 240),
-
-    DropdownSelected            = SKY_PALETTE.CardHover,
-    DropdownUnselected          = SKY_PALETTE.CardBg,
-
-    InputBackground             = SKY_PALETTE.CardBg,
-    InputStroke                 = SKY_PALETTE.StrokeSoft,
-    PlaceholderColor            = SKY_PALETTE.Placeholder,
-}
-
--- Dọn kết nối phủ màu từ lần chạy trước (nếu có).
-if environment.Mew29SkyConnections then
-    for _, conn in ipairs(environment.Mew29SkyConnections) do
-        pcall(function() conn:Disconnect() end)
-    end
-end
-environment.Mew29SkyConnections = {}
-
-local function getGuiContainers()
-    local containers = {}
-    if type(gethui) == "function" then
-        local ok, hui = pcall(gethui)
-        if ok and hui then table.insert(containers, hui) end
-    end
-    local okCore, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    if okCore and coreGui then table.insert(containers, coreGui) end
-    local player = game:GetService("Players").LocalPlayer
-    if player then
-        local pg = player:FindFirstChildOfClass("PlayerGui")
-        if pg then table.insert(containers, pg) end
-    end
-    return containers
-end
-
-local function snapshotScreenGuis()
-    local seen = {}
-    for _, container in ipairs(getGuiContainers()) do
-        for _, child in ipairs(container:GetChildren()) do
-            if child:IsA("ScreenGui") then seen[child] = true end
-        end
-    end
-    return seen
-end
-
-local function isOnAccentBackground(inst)
-    local parent = inst.Parent
-    if parent and parent:IsA("GuiObject") and parent.BackgroundTransparency < 0.85 then
-        local _, s, v = Color3.toHSV(parent.BackgroundColor3)
-        if s > 0.40 and v > 0.55 and v < 0.96 then
-            return true
-        end
-    end
-    return false
-end
-
-local function styleSkyBlueInstance(inst)
-    if not inst or not inst.Parent then return end
-    if inst:GetAttribute("Mew29SkyStyled") then return end
-
-    pcall(function()
-        if inst:IsA("Frame") or inst:IsA("ScrollingFrame") or inst:IsA("CanvasGroup") then
-            if inst.BackgroundTransparency < 0.95 then
-                local _, s, v = Color3.toHSV(inst.BackgroundColor3)
-                -- Chỉ đổi màu các nền tối/xám mặc định sang xanh da trời nhạt, giữ nguyên màu nút trạng thái.
-                if s < 0.22 then
-                    if v < 0.12 then
-                        inst.BackgroundColor3 = SKY_PALETTE.CanvasBase
-                        if not inst:FindFirstChildOfClass("UIGradient") then
-                            local grad = Instance.new("UIGradient")
-                            grad.Name = "Mew29SkyGradient"
-                            grad.Rotation = 135
-                            grad.Color = ColorSequence.new({
-                                ColorSequenceKeypoint.new(0, SKY_PALETTE.CanvasTop),
-                                ColorSequenceKeypoint.new(0.55, SKY_PALETTE.CanvasBase),
-                                ColorSequenceKeypoint.new(1, SKY_PALETTE.CanvasBottom),
-                            })
-                            grad.Parent = inst
-                        end
-                    elseif v < 0.20 then
-                        inst.BackgroundColor3 = SKY_PALETTE.SidebarBg
-                    elseif v < 0.34 then
-                        inst.BackgroundColor3 = SKY_PALETTE.CardBg
-                    elseif v < 0.58 then
-                        inst.BackgroundColor3 = SKY_PALETTE.InputBg
-                    end
-                    inst:SetAttribute("Mew29SkyStyled", true)
-                end
-            end
-        elseif inst:IsA("UIStroke") then
-            local _, s = Color3.toHSV(inst.Color)
-            if s < 0.25 then
-                inst.Color = SKY_PALETTE.StrokeSoft
-                if inst.Transparency > 0.65 then inst.Transparency = 0.35 end
-                inst:SetAttribute("Mew29SkyStyled", true)
-            end
-        elseif inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
-            local _, s, v = Color3.toHSV(inst.TextColor3)
-            if isOnAccentBackground(inst) then
-                inst.TextColor3 = SKY_PALETTE.White
-            elseif s < 0.20 then
-                if v > 0.72 then
-                    inst.TextColor3 = SKY_PALETTE.TextPrimary
-                elseif v > 0.35 then
-                    inst.TextColor3 = SKY_PALETTE.TextSecondary
-                end
-            end
-            if inst:IsA("TextBox") then
-                inst.PlaceholderColor3 = SKY_PALETTE.Placeholder
-            end
-            if inst:IsA("TextButton") and inst.BackgroundTransparency < 0.92 then
-                local _, bs, bv = Color3.toHSV(inst.BackgroundColor3)
-                if bs < 0.22 and bv < 0.40 then
-                    inst.BackgroundColor3 = SKY_PALETTE.InputBg
-                end
-            end
-            inst:SetAttribute("Mew29SkyStyled", true)
-        elseif inst:IsA("ImageLabel") or inst:IsA("ImageButton") then
-            local _, s, v = Color3.toHSV(inst.ImageColor3)
-            if s < 0.18 and v > 0.72 and not isOnAccentBackground(inst) then
-                inst.ImageColor3 = SKY_PALETTE.Accent
-                inst:SetAttribute("Mew29SkyStyled", true)
-            end
-        end
-    end)
-end
-
-local function attachSkyBluePolish(beforeSnapshot)
-    task.defer(function()
-        task.wait(0.15)
-        for _, container in ipairs(getGuiContainers()) do
-            for _, gui in ipairs(container:GetChildren()) do
-                if gui:IsA("ScreenGui") and not beforeSnapshot[gui] then
-                    for _, desc in ipairs(gui:GetDescendants()) do
-                        styleSkyBlueInstance(desc)
-                    end
-                    local conn = gui.DescendantAdded:Connect(function(desc)
-                        task.defer(styleSkyBlueInstance, desc)
-                    end)
-                    table.insert(environment.Mew29SkyConnections, conn)
-                end
-            end
-        end
-    end)
-end
-
-local existingGuis = snapshotScreenGuis()
+-- 3. Tạo cửa sổ và các tab
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
 local window = Rayfield:CreateWindow({
-    name = "Mew 29HaNoi",
-    subtitle = "Sky Blue Edition",
+    name = "Mew29HaNoi",
     sidebarLayout = true,
-    theme = SKY_BLUE_THEME,
     configuration = {
         autoSave = launchConfig == nil,
         autoLoad = launchConfig == nil,
-        fileName = "Mew29HaNoiUI",
+        fileName = "RobloxHubUI",
     },
 })
 
-attachSkyBluePolish(existingGuis)
-
 -- Khai báo các tab theo thứ tự xuất hiện trên menu.
--- Giữ nguyên khóa registry gốc trong ui:WrapTab để tương thích 100% với launcher và ui_controls.lua.
+-- Nạp registry cùng bản sửa thứ tự section (cần cập nhật cả hai file lên GitHub).
+-- Không dùng commit registry cũ vì commit đó còn tự chuyển toggle sang nhóm khác.
 local controlFactory = loadRemoteModule("https://raw.githubusercontent.com/duyvip342/dyu/main/ui_controls.lua?layout=source-order-20261121", "ui_controls.lua")()
 local ui = controlFactory(window)
 environment.RobloxHubUI = ui
-
-local function createTab(displayName, registryName)
-    return ui:WrapTab(window:CreateTab({ name = displayName }), registryName or displayName)
+local function createTab(name)
+    return ui:WrapTab(window:CreateTab({ name = name }), name)
 end
-
 window:CreateTab({ name = "Stats" })
-local farm      = createTab("Farm", "farm")
-local optimize  = createTab("Optimize", "optimize")
-local event     = createTab("Event", "Event")
-local mail      = createTab("Mail", "mail")
-local trading   = createTab("Trading", "trading")
-local rank      = createTab("Rank", "rank")
-local automatic = createTab("Automatic", "automatic")
-local webhook   = createTab("Webhook", "webhook")
-local setting   = createTab("Setting", "setting")
+local farm = createTab("farm")
+local optimize = createTab("optimize")
+local event = createTab("Event")
+local mail = createTab("mail")
+local trading = createTab("trading")
+local rank = createTab("rank")
+local automatic = createTab("automatic")
+local webhook = createTab("webhook")
+local setting = createTab("setting")
 local runtimeToggles = {}
 
 -- 4. Hàm tạo toggle dùng chung
+-- Launcher bật toggle qua RobloxHubConfig.toggles[flag] = true.
+-- Nối toggle Rayfield với tính năng cùng flag.
 local function createToggle(tab, name, flag)
     local initial = launchToggles[flag] == true
     if launchConfig and type(launchConfig.controls) == "table" and launchConfig.controls[flag] ~= nil then
         initial = launchConfig.controls[flag] == true
     end
     local applied = false
+    -- Áp dụng trạng thái bật tắt từ giao diện hoặc launcher.
     local function apply(enabled)
         runtimeToggles[flag] = enabled
         local feature = features[flag]
@@ -470,6 +273,8 @@ local function createToggle(tab, name, flag)
 end
 
 -- 5. Hàm xử lý và dữ liệu dùng cho giao diện
+-- Phần này không khai báo control. Các lệnh Create... nằm ở mục 6 cuối file.
+
 local function selectedOptions(options, preset)
     local selected = {}
     if type(preset) == "table" then
@@ -482,7 +287,7 @@ end
 
 local function setHopMinutes(value)
     if not features.SettingsTimedHop.setMinutes(value) then
-        warn("[Mew 29HaNoi | Timed Hop] Time phải lớn hơn 0 và không quá 10080 phút.")
+        warn("[Timed Hop] Time phải lớn hơn 0 và không quá 10080 phút.")
     end
 end
 
@@ -494,11 +299,12 @@ local function resumeConfig()
     config.toggles = type(config.toggles) == "table" and config.toggles or {}
     for flag, value in pairs(runtimeToggles) do config.toggles[flag] = value end
     config.controls = ui:Snapshot()
-    config.actions = nil
+    config.actions = nil -- Nút chỉ chạy khi được yêu cầu, không bấm lại sau hop.
     config.settings = { time = timedHop.getMinutes(), visited = timedHop.getVisited() }
     return config
 end
 
+-- Các callback giữ chung trạng thái với control được gắn ở phần TAB: mail.
 local function mailHandlers(gift)
     local state = {}
     function state.selectClass(class)
@@ -518,7 +324,7 @@ local function mailHandlers(gift)
     end
     function state.add()
         local added, reason = gift.add(state.selectedClass, state.itemDropdown.value[1], state.amount.value, state.keep.value)
-        if added then state.updateText() else warn("[Mew 29HaNoi | Auto Gift] " .. reason) end
+        if added then state.updateText() else warn("[Auto Gift] " .. reason) end
     end
     function state.removeLast()
         gift.removeLast()
@@ -530,7 +336,7 @@ local function mailHandlers(gift)
         for _, rule in ipairs(type(preset.items) == "table" and preset.items or {}) do
             if type(rule) == "table" then
                 local added, reason = gift.add(rule.class, rule.name, tostring(rule.amount), tostring(rule.keep))
-                if not added then warn("[Mew 29HaNoi | Auto Gift] " .. reason) end
+                if not added then warn("[Auto Gift] " .. reason) end
             end
         end
         state.updateText()
@@ -538,6 +344,7 @@ local function mailHandlers(gift)
     return state
 end
 
+-- Đọc kho ở luồng riêng để giữ quyền tạo UI của Rayfield.
 local function runInventoryAction(action, ...)
     local result
     task.spawn(function(...)
@@ -561,12 +368,12 @@ local function enchantHandlers(feature)
     local function saveList()
         if launchConfig then return end
         local ok = pcall(function() writefile(path, httpService:JSONEncode(feature.getList())) end)
-        if not ok then warn("[Mew 29HaNoi | Enchant UI] Không lưu được danh sách enchant vào config") end
+        if not ok then warn("[Enchant UI] Không lưu được danh sách enchant vào config") end
     end
     function state.select(value) state.selected = value end
     function state.updateText()
         local list = feature.getList()
-        state.text:Set("Enchant: " .. (#list > 0 and table.concat(list, ", ") or "(trống)"))
+        state.text:Set("enchant : " .. (#list > 0 and table.concat(list, ", ") or "(trống)"))
     end
     function state.restore()
         local list = loadList()
@@ -576,14 +383,14 @@ local function enchantHandlers(feature)
                 if type(name) == "string" or type(name) == "table" then feature.add(name) end
             end
         end)
-        if not ok then warn("[Mew 29HaNoi | Enchant UI] " .. tostring(err)) end
+        if not ok then warn("[Enchant UI] " .. tostring(err)) end
         state.updateText()
     end
     function state.add()
         local name = state.selected or state.dropdown.value[1]
         if name then
             local ok, err = runInventoryAction(feature.add, name)
-            if not ok then warn("[Mew 29HaNoi | Enchant UI] " .. tostring(err)) end
+            if not ok then warn("[Enchant UI] " .. tostring(err)) end
             if ok and err then saveList() end
         end
         state.updateText()
@@ -602,10 +409,19 @@ local function setGiftSelection(values)
 end
 
 -- ============================================================================
--- 6. KHU VỰC TẠO CONTROL
+-- 6. KHU VỰC TẠO CONTROL — THÊM NÚT MỚI TẠI TAB TƯƠNG ỨNG BÊN DƯỚI
 -- ============================================================================
+-- Toggle: createToggle(tab, "Tên hiển thị", "FlagTinhNang")
+--         Module phải có features.FlagTinhNang.duy(on, shared).
+-- Input / dropdown / button: tab:CreateInput / CreateDropdown / CreateButton.
+-- Luôn đặt flag riêng; tab đã wrap sẽ tự đăng ký vào RobloxHubUI.
+-- Giữ Class trước Item. Hàm xử lý dài đặt ở mục 5, callback gọi hàm đó.
+-- Thêm control trước mục 7 để controls/actions từ launcher tìm được nó.
 
--- TAB: Setting
+
+-- ============================================================================
+-- TAB: setting
+-- ============================================================================
 do
     local timedHop = features.SettingsTimedHop
     if timedHop then
@@ -613,7 +429,6 @@ do
         preset = type(preset) == "table" and preset or {}
         timedHop.setMinutes(preset.time or 30)
         timedHop.setVisited(preset.visited)
-        setting:CreateSection({ name = "Server Hop" })
         setting:CreateInput({
             name = "Time (phút)",
             flag = "SettingsHopTime",
@@ -632,46 +447,53 @@ do
     end
 end
 
+-- ============================================================================
 -- TAB: Event
+-- ============================================================================
 do
-    event:CreateSection({ name = "Mystery Store" })
-    createToggle(event, "Fast Farm Event", "EventStoreFastFarm")
-    createToggle(event, "Optimize Event Effects", "EventStoreOptimize")
-    createToggle(event, "Auto Upgrade Register", "EventStoreAutoRegister")
-    createToggle(event, "Auto Upgrade House", "EventStoreAutoLevel")
-    createToggle(event, "Auto Place Best Decor", "EventStoreAutoDecor")
-    createToggle(event, "Auto Stock Booth + Box Locks", "EventStoreAutoStock")
-    createToggle(event, "Auto Open Squishy Gift", "EventStoreAutoGift")
-    createToggle(event, "Auto Use All Event Boosts", "EventStoreAutoBoost")
-    createToggle(event, "Auto Buy Decor Merchant", "EventStoreAutoMerchant")
-    createToggle(event, "Auto Upgrade Boxes", "EventStoreAutoCombine")
+    event:CreateSection({name="Mystery Store"})
+    createToggle(event,"Fast Farm Event","EventStoreFastFarm")
+    createToggle(event,"Optimize Event Effects","EventStoreOptimize")
+    createToggle(event,"Auto Upgrade Register","EventStoreAutoRegister")
+    createToggle(event,"Auto Upgrade House","EventStoreAutoLevel")
+    createToggle(event,"Auto Place Best Decor","EventStoreAutoDecor")
+    createToggle(event,"Auto Stock Booth + Box Locks","EventStoreAutoStock")
+    createToggle(event,"Auto Open Squishy Gift","EventStoreAutoGift")
+    createToggle(event,"Auto Use All Event Boosts","EventStoreAutoBoost")
+    createToggle(event,"Auto Buy Decor Merchant","EventStoreAutoMerchant")
+    createToggle(event,"Auto Upgrade Boxes","EventStoreAutoCombine")
+end
+-- ============================================================================
+-- TAB: farm
+-- ============================================================================
+do
+    -- Farm và di chuyển
+    farm:CreateSection({ name = "farm" })
+    createToggle(farm, "inf pet speed", "FarmInfinityPetSpeed")
+    createToggle(farm, "fast farm", "FarmFastFarm")
+    createToggle(farm, "auto tap", "FarmAutoTap")
+    createToggle(farm, "Tự nhặt orb", "FarmAutoCollectOrb")
+    createToggle(farm, "tele to best area", "FarmTeleToBestArea")
+
+    farm:CreateSection({ name = "map" })
+    createToggle(farm, "tele to best world", "FarmTeleToBestWorld")
+    createToggle(farm, "auto buy next area", "FarmAutoBuyNextArea")
+
+    farm:CreateSection({ name = "Nâng cấp slot" })
+    createToggle(farm, "auto upd pet slot", "FarmAutoPetSlot")
+    createToggle(farm, "auto upd egg slot", "FarmAutoEggSlot")
 end
 
--- TAB: Farm
+-- ============================================================================
+-- TAB: optimize
+-- ============================================================================
 do
-    farm:CreateSection({ name = "Farm & Di chuyển" })
-    createToggle(farm, "Inf Pet Speed", "FarmInfinityPetSpeed")
-    createToggle(farm, "Fast Farm", "FarmFastFarm")
-    createToggle(farm, "Auto Tap", "FarmAutoTap")
-    createToggle(farm, "Tự nhặt Orb", "FarmAutoCollectOrb")
-    createToggle(farm, "Tele to Best Area", "FarmTeleToBestArea")
+    optimize:CreateSection({ name = "optimize" })
+    createToggle(optimize, "disable loot boxes", "OptimizeDisableLootBoxes")
+    createToggle(optimize, "disable objects", "OptimizeDisableObjects")
+    createToggle(optimize, "super optimize", "OptimizeSuper")
 
-    farm:CreateSection({ name = "Bản đồ" })
-    createToggle(farm, "Tele to Best World", "FarmTeleToBestWorld")
-    createToggle(farm, "Auto Buy Next Area", "FarmAutoBuyNextArea")
-
-    farm:CreateSection({ name = "Nâng cấp Slot" })
-    createToggle(farm, "Auto Upgrade Pet Slot", "FarmAutoPetSlot")
-    createToggle(farm, "Auto Upgrade Egg Slot", "FarmAutoEggSlot")
-end
-
--- TAB: Optimize
-do
-    optimize:CreateSection({ name = "Tối ưu đồ họa" })
-    createToggle(optimize, "Disable Loot Boxes", "OptimizeDisableLootBoxes")
-    createToggle(optimize, "Disable Objects", "OptimizeDisableObjects")
-    createToggle(optimize, "Super Optimize", "OptimizeSuper")
-
+    -- Cấu hình giới hạn FPS của client.
     local fpsLimit = features.OptimizeFpsLimit
     local initialFps = "30"
     if fpsLimit and launchConfig and launchConfig.fpsTarget ~= nil then
@@ -679,7 +501,7 @@ do
             initialFps = tostring(tonumber(launchConfig.fpsTarget))
         end
     end
-    optimize:CreateSection({ name = "Giới hạn FPS" })
+    optimize:CreateSection({ name = "FPS" })
     optimize:CreateInput({
         name = "Target FPS",
         flag = "OptimizeFpsTarget",
@@ -693,12 +515,13 @@ do
     createToggle(optimize, "Limit FPS", "OptimizeFpsLimit")
 end
 
--- TAB: Mail
+-- ============================================================================
+-- TAB: mail
+-- ============================================================================
 do
-    mail:CreateSection({ name = "Auto Claim Mail" })
+    mail:CreateSection({ name = "auto claim mail" })
     createToggle(mail, "Tự nhận thư", "MailAutoClaim")
-
-    mail:CreateSection({ name = "Auto Gift" })
+     mail:CreateSection({ name = "auto gift" })
     local gift = features.MailAutoGift
     if not gift then return end
     local handlers = mailHandlers(gift)
@@ -708,7 +531,7 @@ do
         name = "User Name",
         flag = "MailUserName",
         value = recipient,
-        placeholder = "Nhập tên người nhận...",
+        placeholder = "...",
         callback = gift.setRecipient,
     })
 
@@ -751,10 +574,12 @@ do
         callback = handlers.removeLast,
     })
     handlers.restore(preset, recipient)
-    createToggle(mail, "Auto Gift", "MailAutoGift")
+    createToggle(mail, "auto gift", "MailAutoGift")
 end
 
--- TAB: Trading
+-- ============================================================================
+-- TAB: trading
+-- ============================================================================
 do
     local boothSnipe = trading:CreateGroup({ direction = "column" })
     boothSnipe:CreateSection({ name = "Săn món ở gian hàng" })
@@ -778,6 +603,7 @@ do
         local report = features.TradingWebhook
         if report then
             config = type(config) == "table" and config or {}
+            -- Nhập URL và số dư cảnh báo cho webhook giao dịch.
             trading:CreateInput({
                 name = "Trading Webhook URL",
                 flag = "TradingWebhookUrl",
@@ -799,22 +625,27 @@ do
     if features.TradingAutoSell then createToggle(trading, "Auto Sell", "TradingAutoSell") end
 end
 
--- TAB: Rank
+-- ============================================================================
+-- TAB: rank
+-- ============================================================================
 do
-    rank:CreateSection({ name = "Rank Reward & Quest" })
-    createToggle(rank, "Auto Claim Rank Reward", "RankAutoClaimReward")
-    createToggle(rank, "Auto Rank Quest", "RankAutoQuest")
-    createToggle(rank, "Stats GUI", "RankStatsGui")
+    createToggle(rank, "auto claim rank reward", "RankAutoClaimReward")
+    rank:CreateSection({ name = "auto quest" })
+    createToggle(rank, "auto rank quest", "RankAutoQuest")
+    createToggle(rank, "stats gui", "RankStatsGui")
 end
 
--- TAB: Webhook
+-- ============================================================================
+-- TAB: webhook
+-- ============================================================================
 do
+    -- Webhook chung: URL, loại thông báo và nút điều khiển.
     local petWebhook = features.WebhookEnabled
     local petPreset = launchConfig and type(launchConfig.petWebhook) == "table" and launchConfig.petWebhook or {}
     local initialPetUrl = type(petPreset.url) == "string" and petPreset.url or ""
     local petOptions = petWebhook and petWebhook.getOptions() or {}
     local initialPetEvents = selectedOptions(petOptions, petPreset.events)
-    webhook:CreateSection({ name = "Webhook Pet" })
+    webhook:CreateSection({ name = "webhook" })
     webhook:CreateInput({
         name = "Webhook URL",
         flag = "WebhookUrl",
@@ -835,6 +666,7 @@ do
             if petWebhook then petWebhook.setSelection(values) end
         end,
     })
+    -- Nạp URL và loại pet trước khi launcher bật webhook.
     if petWebhook and launchConfig then
         petWebhook.setUrl(initialPetUrl)
         petWebhook.setSelection(initialPetEvents)
@@ -848,11 +680,12 @@ do
         end,
     })
 
+    -- Webhook Rank dùng URL và cấu hình riêng.
     local rankWebhook = features.RankWebhookEnabled
     local rankPreset = launchConfig and type(launchConfig.rankWebhook) == "table" and launchConfig.rankWebhook or {}
     local initialRankUrl = type(rankPreset.url) == "string" and rankPreset.url or ""
     local initialRankTarget = rankPreset.target ~= nil and tostring(rankPreset.target) or ""
-    webhook:CreateSection({ name = "Webhook Rank" })
+    webhook:CreateSection({ name = "webhook rank" })
     webhook:CreateInput({
         name = "Rank Webhook URL",
         flag = "RankWebhookUrl",
@@ -886,18 +719,21 @@ do
     })
 end
 
--- TAB: Automatic
+-- ============================================================================
+-- TAB: automatic
+-- ============================================================================
 do
-    automatic:CreateSection({ name = "Quà tặng & Tự động" })
-    createToggle(automatic, "Auto Claim Free Gift", "AutoClaimFreeGift")
+    -- Nhận quà online
+    createToggle(automatic, "auto claim free gift", "AutoClaimFreeGift")
 
+    -- Trang bị enchant
     automatic:CreateSection({ name = "Enchant" })
     local enchantFeature = features.AutoEquipEnchant
     local handlers = enchantHandlers(enchantFeature)
 
     local hasEnchantNames, enchantNames = runInventoryAction(enchantFeature.getNames)
     if not hasEnchantNames then
-        warn("[Mew 29HaNoi | Enchant UI] " .. tostring(enchantNames))
+        warn("[Enchant UI] " .. tostring(enchantNames))
         enchantNames = {}
     end
     handlers.dropdown = automatic:CreateDropdown({
@@ -907,26 +743,27 @@ do
         options = enchantNames,
         callback = handlers.select,
     })
-    handlers.text = automatic:CreateText({ text = "Enchant: (trống)" })
+    handlers.text = automatic:CreateText({ text = "enchant : (trống)" })
     handlers.restore()
     automatic:CreateButton({
-        name = "Add Enchant",
+        name = "add enchant",
         flag = "AutoEnchantAdd",
         callback = handlers.add,
     })
     automatic:CreateButton({
-        name = "Clear Enchant",
+        name = "clear enchant",
         flag = "AutoEnchantClear",
         callback = handlers.clear,
     })
-    createToggle(automatic, "Auto Equip Enchant", "AutoEquipEnchant")
+    createToggle(automatic, "auto equip enchant", "AutoEquipEnchant")
 
+    -- Dọn vòng làm mới inventory còn chạy từ bản UI cũ.
     if environment.RobloxHubEnchantUiJob then
         pcall(task.cancel, environment.RobloxHubEnchantUiJob)
         environment.RobloxHubEnchantUiJob = nil
     end
 
-    automatic:CreateSection({ name = "Mở quà tự động" })
+    -- Chọn loại và tự mở quà
     local giftFeature = features.AutoOpenGifts
     local giftOptions = giftFeature and giftFeature.getOptions and giftFeature.getOptions()
         or { "Gift Bag", "Large Gift Bag", "Mini Chest" }
@@ -949,12 +786,13 @@ do
         callback = setGiftSelection,
     })
     if launchConfig then setGiftSelection(initialGifts) end
-    createToggle(automatic, "Auto Open Gifts", "AutoOpenGifts")
+    createToggle(automatic, "auto open gifts", "AutoOpenGifts")
 end
 
 -- ============================================================================
 -- 7. Áp dụng cấu hình sau khi tất cả control đã đăng ký
 -- ============================================================================
+-- Áp dụng các toggle được launcher đặt sẵn.
 if launchConfig then ui:Apply(launchConfig.controls, "values") end
 for _, start in ipairs(startupActions) do start() end
 if launchConfig then
