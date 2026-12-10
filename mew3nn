@@ -7,7 +7,7 @@ do
     lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Banana/ui.luau"))()
 
     local v = lib:CreateWindow({
-        Title = "Banana Hub",
+        Title = "Mew Hub",
         Subtitle = "Blox Fruit Script",
         Image = "rbxassetid://5009915795",
     })
