@@ -5148,6 +5148,6 @@ iceWalk = Turn_on_Ice_Walk
 lib:Notify({
     Title = "Banana Hub",
     Description = "Banana Hub comeback",
-    Icon = "rbxassetid://5009915795",
+    Icon = "rbxassetid://7129155278",
     Duration = 5,
 })
