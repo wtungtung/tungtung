@@ -6,9 +6,33 @@ do
     loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptpastebin/Blox-Fruits/refs/heads/main/core.luau"))()
     lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Banana/ui.luau"))()
 
+    if getgenv().UIColor then
+        local accent = Color3.fromRGB(255, 193, 7)
+        local accentDark = Color3.fromRGB(230, 166, 0)
+
+        getgenv().UIColor["Border Color"] = accent
+        getgenv().UIColor["Search Icon Highlight Color"] = accent
+        getgenv().UIColor["Title Text Color"] = accent
+        getgenv().UIColor["Page Selected Color"] = accent
+        getgenv().UIColor["Section Underline Color"] = accent
+        getgenv().UIColor["Toggle Border Color"] = accent
+        getgenv().UIColor["Button Color"] = accent
+        getgenv().UIColor["Dropdown Selected Color"] = accent
+        getgenv().UIColor["Dropdown Selected Check Color"] = accentDark
+        getgenv().UIColor["Textbox Highlight Color"] = accent
+        getgenv().UIColor["Box Highlight Color"] = accent
+        getgenv().UIColor["Slider Line Color"] = accent
+        getgenv().UIColor["Slider Highlight Color"] = accentDark
+        getgenv().UIColor["Background Main Color"] = Color3.fromRGB(24, 22, 16)
+        getgenv().UIColor["Background 1 Color"] = Color3.fromRGB(38, 34, 24)
+        getgenv().UIColor["Background 2 Color"] = Color3.fromRGB(48, 43, 30)
+        getgenv().UIColor["Background 3 Color"] = Color3.fromRGB(58, 52, 36)
+        getgenv().UIColor["Label Color"] = Color3.fromRGB(48, 43, 30)
+    end
+
     local v = lib:CreateWindow({
-        Title = "Mew Hub",
-        Subtitle = "Blox Fruit Script",
+        Title = "Mew Sunny",
+        Subtitle = "☀️ Blox Fruit Script",
         Image = "rbxassetid://5009915795",
     })
 
