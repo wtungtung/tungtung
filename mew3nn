@@ -33,7 +33,7 @@ do
     local v = lib:CreateWindow({
         Title = "Mew Sunny",
         Subtitle = "☀️ Blox Fruit Script",
-        Image = "rbxassetid://5009915795",
+        Image = "rbxassetid://7129155278",
     })
 
     tbl = {
